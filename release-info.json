@@ -1,0 +1,10 @@
+{
+  "package_date": "2026-10-26",
+  "frontend_release": "2026-10-19",
+  "target": "RHEL 9.x x86_64",
+  "runtime": "Python >=3.9 standard library; Bash",
+  "frontend_changed": false,
+  "source_archive": "jobsheet_20261019-nginx-plike.tar.gz",
+  "source_sha256": "179528a69f26dcbf53c27e89f94045229435ee9a3a4d6ddc8f38f3d88ec53b19",
+  "frontend_files": 34
+}
