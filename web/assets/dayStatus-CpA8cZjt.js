@@ -1,0 +1,1 @@
+const t=["trading","weekend","holiday"],d={trading:"primary.main",weekend:"text.secondary",holiday:"error.main"};function i(e,n,r){const a=[e,n,r];return a.filter(Boolean).length===1?t[a.indexOf(!0)]:void 0}function o(e){return{trading:e==="trading",weekend:e==="weekend",holiday:e==="holiday"}}export{t as C,d as a,i as g,o as t};

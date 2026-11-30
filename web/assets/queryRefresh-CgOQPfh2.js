@@ -1,0 +1,1 @@
+const e="EJOB_QUERY_";function s(r,t){try{sessionStorage.setItem(e+r,JSON.stringify(t))}catch{}}function n(r){try{const t=sessionStorage.getItem(e+r);return t?JSON.parse(t):null}catch{return null}}export{s as p,n as r};

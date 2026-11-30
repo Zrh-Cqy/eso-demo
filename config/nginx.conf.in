@@ -1,0 +1,52 @@
+worker_processes 1;
+pid nginx.pid;
+error_log logs/nginx-error.log warn;
+events { worker_connections 1024; }
+http {
+    access_log logs/nginx-access.log;
+    client_body_temp_path temp/client;
+    proxy_temp_path temp/proxy;
+    fastcgi_temp_path temp/fastcgi;
+    uwsgi_temp_path temp/uwsgi;
+    scgi_temp_path temp/scgi;
+    types {
+        text/html html;
+        text/css css;
+        application/javascript js mjs;
+        application/json json map;
+        image/svg+xml svg;
+        image/png png;
+        image/jpeg jpg jpeg;
+        image/x-icon ico;
+        image/webp webp;
+        font/woff woff;
+        font/woff2 woff2;
+        application/wasm wasm;
+    }
+    default_type application/octet-stream;
+    server {
+        listen 8088 ssl;
+        server_name _;
+        ssl_certificate @ROOT@/shared/tls/fullchain.pem;
+        ssl_certificate_key @ROOT@/shared/tls/server.key;
+        ssl_protocols TLSv1.2 TLSv1.3;
+        root @ROOT@/current/web;
+        index index.html;
+        client_max_body_size 25m;
+        location / { try_files $uri $uri/ =404; }
+        location = /index.html { add_header Cache-Control "no-cache"; }
+        location /api/ {
+            proxy_pass http://127.0.0.1:@PORT@;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host $http_host;
+            proxy_set_header Forwarded "";
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_set_header X-Forwarded-Host $http_host;
+            proxy_set_header X-Forwarded-Port $server_port;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_buffering off;
+            proxy_read_timeout 300s;
+        }
+    }
+}

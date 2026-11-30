@@ -1,0 +1,1 @@
+import{j as n,c as i}from"./index-DONJvbfs.js";function a({sx:t,...r}){return n.jsx(i,{variant:"primary",type:"button",...r,sx:[{minWidth:80,flexShrink:0},...Array.isArray(t)?t:t?[t]:[]]})}export{a as A};
