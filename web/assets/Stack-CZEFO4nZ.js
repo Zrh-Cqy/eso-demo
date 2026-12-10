@@ -1,0 +1,1 @@
+import{s as p,r as e,U as a,S as l,V as r,cn as f}from"./index-DDPPT6sf.js";const c=p(e.forwardRef(((o,s)=>{const t=r.spacingGap24,{mode:n,...d}=o,{mode:m}=a(n);return e.createElement(l,{spacing:t,ref:s,...d},f(o,{mode:m}))})))((o=>{const{mode:s}=o,{mode:t}=a(s);return{color:r[`color${t}TextDefault`]}}));c.displayName="Stack";var u=c;export{u as s};

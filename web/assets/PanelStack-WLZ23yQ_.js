@@ -1,1 +1,0 @@
-import{P as t}from"./ViewBox-CDwFN-j1.js";import{s as o,S as a}from"./index-DONJvbfs.js";const i=o(a)({rowGap:t,"& > :not(style):not(.MuiGrid-container)":{marginTop:"0 !important",marginBottom:"0 !important"}});export{i as P};

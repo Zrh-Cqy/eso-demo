@@ -1,1 +1,0 @@
-import{s as p,r as e,N as a,S as l,O as r,bm as f}from"./index-DONJvbfs.js";const c=p(e.forwardRef(((o,s)=>{const t=r.spacingGap24,{mode:n,...m}=o,{mode:d}=a(n);return e.createElement(l,{spacing:t,ref:s,...m},f(o,{mode:d}))})))((o=>{const{mode:s}=o,{mode:t}=a(s);return{color:r[`color${t}TextDefault`]}}));c.displayName="Stack";var u=c;export{u as s};

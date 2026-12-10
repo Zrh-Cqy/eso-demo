@@ -1,0 +1,1 @@
+import{j as t}from"./index-DDPPT6sf.js";import{H as o}from"./DetailView-CoIcxJwM.js";import"./PanelStack-BMewCIro.js";import"./ViewBox-SQfN1K8y.js";import"./api-BEKy7t9-.js";import"./Card-D2I3bSvK.js";function a(){return t.jsx(o,{expectedType:"job"})}export{a as default};

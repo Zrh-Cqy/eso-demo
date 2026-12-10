@@ -14,7 +14,7 @@ case "$cmd" in
     help) echo 'manage.sh install | init | check | backend | start | status | stop | use RELEASE | manager USER'; exit 0 ;;
     *) [[ -d $run ]] || die 'Run install first.' ;;
 esac
-exec 9>"$root/manage.lock"
+if [[ ! /proc/$$/fd/9 -ef $root/manage.lock ]]; then exec 9>"$root/manage.lock"; fi
 flock -n 9 || die 'Another deployment operation is running.'
 switch_release() {
     local link=$run/current.new
@@ -34,7 +34,7 @@ if [[ $cmd == install ]]; then
         cmp -s "$src/SHA256SUMS" "$rel/$id/SHA256SUMS" && (cd "$rel/$id" && sha256sum --quiet -c SHA256SUMS) || die 'Existing release differs; use a new release ID.'
     else
         stage=$(mktemp -d "$rel/.install.XXXXXXXX"); trap 'rm -rf -- "$stage"' EXIT
-        cp -R -- "$src"/{RELEASE,SHA256SUMS,manage.sh,backend.jar,first-manager.jar,backup,web,config} "$stage/"
+        cp -R -- "$src"/{RELEASE,SHA256SUMS,manage.sh,deploy.sh,DEPLOY-ZH.md,backend.jar,first-manager.jar,backup,web,config} "$stage/"
         (cd "$stage" && sha256sum --quiet -c SHA256SUMS)
         chmod u+x "$stage"/backup/{common,linux}/*.sh
         mv -T "$stage" "$rel/$id"

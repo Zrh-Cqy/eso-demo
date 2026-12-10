@@ -1,95 +1,68 @@
-# PLIKE 离线功能测试部署（普通账号）
+# plike 普通账号一键部署与增量升级
 
-本包基于应用构建 376fb25。部署只需传入 tar.gz；本说明可在本机查阅。服务器使用已安装的 PostgreSQL 13、Redis 6.2、Java 17 和 NGINX。部署账号自己运行四个进程。已有系统数据库或旧 Demo 不会自动迁入。每处命令均在 PLIKE 的 Bash 终端运行。
+应用提交 31a1805d6afba2efcca8a953e2054f4e86dd65fa，发布标识 31a1805-test1。适用于原 ejobsheet-plike-test-376fb25 离线包创建的单机环境，也可首次安装。接入端口 HTTPS 8088。使用原部署账号，全程无需 sudo。
 
-## 1. 解压与准备
+## 已运行旧包 · 一键升级
 
-在自己的上传目录中执行。用同一 Linux 账号部署和更新。所有版本使用同一个 EJOB_HOME；首次用空目录，位于本地持久磁盘（不可放在临时目录或网络共享）。默认 $HOME/ejobsheet-test。请使用短路径，只含英文、数字、点、斜杠、下划线和连字符。安装目录须与解压目录分开。
+将新 tar.gz 传到 plike 上的可写目录，解压到与旧包分开的目录。升级前记录当前目录及版本，确保可用空间足以同时容纳新版本、整个 shared 目录的停机备份和数据库迁移临时空间。
 
 ```bash
-tar -xzf ejobsheet-plike-test-376fb25.tar.gz
-cd ejobsheet-plike-test-376fb25
-sha256sum --quiet -c SHA256SUMS
+export EJOB_HOME="$HOME/ejobsheet-test"    # 旧安装若自定义过，请使用原绝对路径
+cat "$EJOB_HOME/current/RELEASE"
+du -sh "$EJOB_HOME/shared"
+df -h "$EJOB_HOME"
+tar xzf ejobsheet-plike-test-31a1805.tar.gz
+cd ejobsheet-plike-test-31a1805
+bash deploy.sh
+```
+
+预期原版本为 376fb25-test2。首次运行旧版本的目录必须保留 .local-test-layout 和 .data-ready 两个标记。若找不到原 RELEASE，先核实安装位置。使用新的空目录会创建独立实例。命令会校验并暂存程序，核对原库，停止旧服务，在 upgrade-backups 下完整备份 shared，再切换版本。Flyway 根据原库迁移记录补齐 V2–V22，并在启动后核对版本、首页及 HTTPS API。升级保留原数据库、Redis、管理员、附件、配置、证书和密钥。业务数据按各版迁移规则转换。程序文件随包整体替换。数据库备份和迁移期间有停机时间。
+
+成功提示为 `Ready: 31a1805-test1, Flyway V22, HTTPS 8088.`。使用原地址和原账号登录。重复执行同版本会校验安装并确认服务状态；已成功的数据库迁移只执行一次。
+
+## 首次部署
+
+同一台主机已有的测试包使用旧包升级步骤。空环境请先由 IT 确认 RHEL 9 x86_64 已提供 Java 17、PG 13.23 服务端及客户端工具、Redis 6.2.22 服务端及客户端、带 TLS 的 NGINX 1.20.1、OpenSSL、curl、ss、flock、tar 及常用 GNU 工具。当前账号可运行这些工具；PostgreSQL 的 initdb、pg_ctl 和 psql 需来自同一版本。默认需要本机空闲 8080、15432、16379，对客户网段仅开放 8088；证书、公司网络及 SELinux 授权由 IT 负责。沿用原测试包普通账号管理本机数据库的方式。
+
+```bash
+tar xzf ejobsheet-plike-test-31a1805.tar.gz
+cd ejobsheet-plike-test-31a1805
 export EJOB_HOME="$HOME/ejobsheet-test"
-M="$EJOB_HOME/current/manage.sh"
-S="$EJOB_HOME/shared"
-for x in initdb pg_ctl psql pg_dump pg_restore redis-server redis-cli java openssl curl ss flock; do command -v "$x" || echo "缺少 $x"; done
-command -v nginx || ls -l /usr/sbin/nginx
-ss -lnt '( sport = :15432 or sport = :16379 or sport = :8080 or sport = :8088 )'
-bash manage.sh install
+export EJOB_PUBLIC_HOST=10.232.82.15       # 用户访问的实际 DNS 名或 IPv4
+export EJOB_TLS_CERT=/实际路径/fullchain.pem
+export EJOB_TLS_KEY=/实际路径/server.key
+bash deploy.sh
 ```
 
-PostgreSQL 工具如在非标准目录，将其 bin 目录加入 PATH；保证 initdb、pg_ctl、psql、备份工具同一主版本。NGINX 默认使用 PATH 内 nginx 或 /usr/sbin/nginx，可设置 NGINX_BIN。以后登录先重新设置 EJOB_HOME、M、S 及自定义的 PATH。
+使用 IT 授权读取的 PEM 完整证书链及匹配私钥。脚本建立本地链接，原证书文件需持续可读。隔离演示环境可用 `EJOB_TEST_CERT=1 bash deploy.sh` 显式生成 90 天测试证书（先取消两个 EJOB_TLS 变量），客户端需信任该证书。自定义的 NGINX 可通过 NGINX_BIN 指定，首次安装可用 EJOB_BACKEND_PORT 指定本机 Java 端口。首次部署会初始化本机专用库并执行 V1–V22，生成独立凭据和密钥，启动各服务；在交互终端按提示为首个 Manager（默认 admin）设置密码。非交互运行后，在终端执行 `bash "$EJOB_HOME/current/manage.sh" manager admin` 完成首次建号。
 
-## 2. 配置 HTTPS 和本机端口
-
-编辑 "$S/config/application-prod.properties"。将 ejob.cors.allowed-origins 改成浏览器实际访问的来源，如 https://10.232.82.15:8088。应用默认 127.0.0.1:8080，PostgreSQL 默认 127.0.0.1:15432，Redis 默认 127.0.0.1:16379，仅 NGINX 监听对外 HTTPS 8088。若内部端口冲突，首次 init 前调整：数据库端口同时修改 spring.datasource.url 与 ejob.backup.postgresql.port，Redis 改 spring.data.redis.port，后端改 server.port。三者互不重复，保留本机地址、库名和用户名。
-
-将已有证书完整链和配套私钥放到部署账号可读的位置；新安装时可按以下方式链接，替换为现场实际路径。
-```bash
-ln -s /actual/path/fullchain.pem "$S/tls/fullchain.pem"
-ln -s /actual/path/server.key "$S/tls/server.key"
-bash "$M" check
-```
-
-如果仅用于测试且 IT 同意使用自签证书，可代替上面的链接步骤，在首次部署的空 tls 目录中执行下列命令。IP 改为浏览器访问的实际 IP；使用域名时 SAN 改为 DNS:实际域名。让测试终端按 IT 策略信任公有证书；私钥仅留服务器。登录加密依赖浏览器可信的 HTTPS。
-```bash
-IP=10.232.82.15
-( set -e; test ! -e "$S/tls/server.key"; test ! -L "$S/tls/server.key"; test ! -e "$S/tls/fullchain.pem"; test ! -L "$S/tls/fullchain.pem"
-  umask 077
-  openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=$IP" -addext "subjectAltName=IP:$IP" -keyout "$S/tls/server.key" -out "$S/tls/fullchain.pem" )
-bash "$M" check
-```
-
-## 3. 自动初始化、首次登录
+## 检查与日常维护
 
 ```bash
-bash "$M" init
-bash "$M" backend
-bash "$M" manager admin
-bash "$M" start
-bash "$M" status
+bash "$EJOB_HOME/current/manage.sh" status
+tail -n 80 "$EJOB_HOME/run/logs/backend.log"
+# 在实际用户电脑上，用证书对应的主机名及系统信任链确认访问
+curl -fsS https://10.232.82.15:8088/api/v1/auth/sso/status
 ```
 
-init 在本机生成随机独立凭据、登录密钥，初始化并启动私有 PostgreSQL 和 Redis，创建 ejobsheet 库及独立的 ejobsheet_app 登录角色。backend 会运行 Flyway 建表并等待健康检查。manager admin 在交互终端设置首位应用 Manager 的密码，空用户表只需做一次。start 接管空闲的 8088；若原 Demo 正占用，先由其属主以原脚本停止，再执行 start。status 应报告 java、nginx、PostgreSQL、Redis 均在运行。浏览器打开实际 HTTPS 地址的 /#/login，首次登录按提示改密。
+日常启停使用 `bash "$EJOB_HOME/current/manage.sh" stop` 和 `bash "$EJOB_HOME/current/manage.sh" start`。服务器重启后由部署账号重新启动，或由 IT 托管。核对旧账号登录、原模板、执行副本和历史附件。客户证书轮换、磁盘容量与备份保留由现场维护。
+
+## 失败处理与恢复
+
+遇到校验或备份错误时，脚本会停止并显示原因。若尚未切换且迁移未开始，排除端口、空间、权限等问题后可启动当前旧版本或重试部署。若新程序已开始迁移，先检查后端日志；Flyway 可能已提交部分迁移。修正原因后可重跑 deploy.sh。使用数据库历史与备份排查，请保留迁移记录。若要恢复升级前的完整状态，请在维护窗口按以下步骤操作。恢复会回到备份时点，须先核对升级后的新数据。
 
 ```bash
-URL=https://10.232.82.15:8088
-curl -fsS "$URL/" -o /dev/null
-curl -fsS "$URL/api/v1/auth/sso/status"
-```
-受控自签测试可给 curl 加 --cacert "$S/tls/fullchain.pem"；IT 签发时使用被信任的公司 CA。测试时可登录并新建一项有辨识度的数据，供更新后复查。
-
-## 4. 日常与更新
-
-停启四个服务：
-```bash
-bash "$M" stop
-bash "$M" start
-bash "$M" status
+# 选择本次升级打印的备份目录
+SAVE="$EJOB_HOME/upgrade-backups/替换为实际目录名"
+(cd "$SAVE" && sha256sum -c SHA256SUMS)
+OLD=$(cat "$SAVE/RELEASE")
+bash "$EJOB_HOME/current/manage.sh" stop
+# 确认专用 PostgreSQL、Redis、Java、NGINX 均已停止，留足同时容纳两份 shared 的空间
+mv -T "$EJOB_HOME/shared" "$EJOB_HOME/shared.before-restore-$(date +%Y%m%d%H%M%S)"
+tar -xzf "$SAVE/shared.tar.gz" -C "$EJOB_HOME"
+bash "$EJOB_HOME/current/manage.sh" use "$OLD"
+bash "$EJOB_HOME/current/manage.sh" start
+bash "$EJOB_HOME/current/manage.sh" status
 ```
 
-持久数据集中在 shared/postgresql（完整集群）、shared/redis（AOF 和快照）、shared/files、shared/config、shared/login-keys、shared/tls 等。releases 存放程序，current 指向当前版本。停止、启动或切换程序版本会保留 shared。Redis 使用 AOF everysec，正常 stop 会同步保存；意外断电仍可能丢失最近约一秒写入。服务器重启后使用相同账号和 EJOB_HOME 再 start。
-
-更新时将新包解压到独立目录，进入该目录。仅使用同系列测试包。先暂存、再停机备份和切换：
-```bash
-OLD=$(cat "$EJOB_HOME/current/RELEASE")
-NEW=$(cat ./RELEASE)
-bash manage.sh install
-bash "$M" stop
-# 确保四个进程已停止后，用空间充足的持久位置备份
-(umask 077; tar -czf "$HOME/ejobsheet-test-before-$(date +%Y%m%d-%H%M%S).tar.gz" -C "$EJOB_HOME" .)
-bash "$M" use "$NEW"
-bash "$M" check
-bash "$M" start
-bash "$M" status
-```
-每条成功后再继续，保留 OLD 及备份路径。备份包括数据和凭据，限制读取。如果 tls 为符号链接，另行保留其目标。更新沿用已有测试库、Redis 文件、凭据及 Manager；按新版本说明合并配置。用原账号登录并检查更新前的数据。若仅程序需回退且旧程序兼容当前库，stop 后执行 bash "$M" use "$OLD" 再 start。若迁移不兼容，停机后保留现场目录，把更新前的完整备份恢复至原绝对路径，再启动；备份以后的数据需单独处理。现有自管系统库安装版请使用独立目录进行本次测试。
-
-## 5. 排障
-
-- 缺命令：按第 1 节核对可执行文件和 PATH。PostgreSQL 工具和数据目录主版本须一致。
-- 端口冲突：用第 1 节 ss 查看。使用独占的高位端口，核实原进程归属；已有实例运行时需先用原配置 stop 再改端口。
-- 认证失败或提示数据文件缺失：确认 Linux 账号和 EJOB_HOME；保留目录，核对磁盘挂载与凭据，恢复同一备份点。重复 init 可继续中断的初始化；首次成功后不再重建库或轮换密码。
-- 检查 "$EJOB_HOME/run/logs/" 中的 postgresql.log、redis.log、backend.log、nginx-error.log。NGINX 报证书或权限错误时检查证书可读性和 SELinux 记录；不要公开配置和凭据文件。
-- 本机 HTTPS 可用而测试人员访问失败：让 IT 检查到 8088 的网络、主机防火墙及证书信任。SSH 登出后进程被清理时，请 IT 确认账号的进程保留策略。
+此处使用同机同大版本 PostgreSQL 的停机物理备份。外置证书链接对应的原文件由 IT 保留。若采用外置表空间或外部数据库，须由 DBA 单独协调恢复。备份中含业务数据、凭据和密钥，仅限授权账号读取。

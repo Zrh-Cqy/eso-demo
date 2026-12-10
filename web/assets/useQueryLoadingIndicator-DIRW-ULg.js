@@ -1,0 +1,1 @@
+import{r}from"./index-DDPPT6sf.js";const o=100;function n(e){const[s,t]=r.useState(!1);return r.useEffect(()=>{if(!e){t(!1);return}const i=window.setTimeout(()=>t(!0),o);return()=>window.clearTimeout(i)},[e]),e&&s}export{n as u};
