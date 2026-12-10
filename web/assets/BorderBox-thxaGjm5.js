@@ -1,1 +1,0 @@
-import{s as n,B as i,n as t,o,t as d}from"./index-DDPPT6sf.js";const s=n(i)(()=>{const{mode:r}=t();return{padding:"24px",width:"100%",border:`1px solid ${r===d.DARK?o.colorMono140:o.colorMono100}`,borderRadius:"16px",backgroundColor:r===d.DARK?o.colorMidnightGray:o.colorWhite,minWidth:"min-content",boxSizing:"border-box"}});export{s as B};

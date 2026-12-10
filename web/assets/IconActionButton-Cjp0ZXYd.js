@@ -1,1 +1,0 @@
-import{r as i,j as c,c as s}from"./index-DDPPT6sf.js";const u=i.forwardRef(function({size:o="small",sx:t,...r},a){const n=o==="small"?"var(--ejob-compact-button-height)":"var(--ejob-button-height)";return c.jsx(s,{...r,ref:a,size:o,sx:[{width:n,minWidth:n,p:0},...Array.isArray(t)?t:t?[t]:[]]})});export{u as I};
